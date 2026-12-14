@@ -109,7 +109,6 @@ This project runs live on Railway with a MySQL database.
 
 ## 🔒 Security Notes
 
-- `.env` is excluded from GitHub — never commit your Daraja keys.
 - Admin is the only role allowed to register plumbers.
 - Passwords are hashed using PHP's `password_hash()` (bcrypt).
 - Temporary import scripts are removed from the repo after use.
