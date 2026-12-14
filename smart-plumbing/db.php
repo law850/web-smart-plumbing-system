@@ -1,16 +1,18 @@
 <?php
 /**
- * db.php — Database connection
+ * db.php — Database connection + DB-backed sessions
  * Every PHP file in this project includes this file first.
  */
 
-// Start a session so we can remember who is logged in
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Tell the browser we always return JSON (except for HTML pages)
-header("Content-Type: application/json; charset=utf-8");
+// ---------- Cookie settings for Railway proxy ----------
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => true,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 
 // ---------- Load .env file ----------
 $envFile = __DIR__ . '/.env';
@@ -24,11 +26,11 @@ if (file_exists($envFile)) {
     }
 }
 
-// ---------- Database credentials (from .env) ----------
-$DB_HOST = $_ENV['DB_HOST'] ?? 'localhost';
-$DB_NAME = $_ENV['DB_NAME'] ?? 'smart_plumbing';
-$DB_USER = $_ENV['DB_USER'] ?? 'root';
-$DB_PASS = $_ENV['DB_PASS'] ?? $_ENV['MYSQLPASSWORD'] ?? '';
+// ---------- Database credentials (from .env or Railway env vars) ----------
+$DB_HOST = $_ENV['DB_HOST'] ?? getenv('MYSQLHOST') ?? 'localhost';
+$DB_NAME = $_ENV['DB_NAME'] ?? getenv('MYSQLDATABASE') ?? 'smart_plumbing';
+$DB_USER = $_ENV['DB_USER'] ?? getenv('MYSQLUSER') ?? 'root';
+$DB_PASS = $_ENV['DB_PASS'] ?? $_ENV['MYSQLPASSWORD'] ?? getenv('MYSQLPASSWORD') ?? '';
 
 // ---------- Connect via PDO ----------
 try {
@@ -50,6 +52,46 @@ try {
     ]);
     exit;
 }
+
+// ---------- DB-backed session handler ----------
+class DBSessionHandler implements SessionHandlerInterface {
+    private $pdo;
+    public function __construct($pdo) { $this->pdo = $pdo; }
+    public function open($savePath, $sessionName): bool { return true; }
+    public function close(): bool { return true; }
+
+    public function read($id): string|false {
+        $stmt = $this->pdo->prepare("SELECT data FROM sessions WHERE id = ?");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row ? $row['data'] : '';
+    }
+
+    public function write($id, $data): bool {
+        $stmt = $this->pdo->prepare("REPLACE INTO sessions (id, data, timestamp) VALUES (?, ?, ?)");
+        return $stmt->execute([$id, $data, time()]);
+    }
+
+    public function destroy($id): bool {
+        $stmt = $this->pdo->prepare("DELETE FROM sessions WHERE id = ?");
+        return $stmt->execute([$id]);
+    }
+
+    public function gc($maxlifetime): int|false {
+        $stmt = $this->pdo->prepare("DELETE FROM sessions WHERE timestamp < ?");
+        $stmt->execute([time() - $maxlifetime]);
+        return $stmt->rowCount();
+    }
+}
+
+session_set_save_handler(new DBSessionHandler($pdo), true);
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Tell the browser we always return JSON (except for HTML pages)
+header("Content-Type: application/json; charset=utf-8");
 
 /**
  * respond() — Standard JSON response helper.
