@@ -4,7 +4,7 @@ An AI-powered plumbing marketplace connecting customers with verified plumbers, 
 
 🔗 **Live App:** [https://web-smart-plumbing-system-production.up.railway.app](https://web-smart-plumbing-system-production.up.railway.app)
 
-*Developed by Lawrence & Simiyu's Tech.*
+*Developed by Lawrence & Simiyu's Tech Developers*
 
 ---
 
@@ -94,3 +94,30 @@ An AI-powered plumbing marketplace connecting customers with verified plumbers, 
 1. Clone the repo:
    ```bash
    git clone https://github.com/law850/web-smart-plumbing-system.git
+
+
+## ☁️ Deployment (Railway)
+
+This project runs live on Railway with a MySQL database.
+
+- **Build:** Docker (`php:8.2-cli` with `pdo_mysql`)
+- **Start command:** `php -S 0.0.0.0:8080`
+- **Environment variables:** `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and M-Pesa credentials
+- **Sessions:** Stored in the `sessions` table so logins survive container restarts
+
+---
+
+## 🔒 Security Notes
+
+- `.env` is excluded from GitHub — never commit your Daraja keys.
+- Admin is the only role allowed to register plumbers.
+- Passwords are hashed using PHP's `password_hash()` (bcrypt).
+- Temporary import scripts are removed from the repo after use.
+
+---
+
+## 👨‍💻 Author
+
+**Lawrence Makhanu** — [GitHub](https://github.com/law850)
+
+*Built with ❤️ by Lawrence & Simiyu's Tech Developers*
